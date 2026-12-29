@@ -37,6 +37,11 @@ jobs:
         with:
           persist-credentials: false
       - run: docker compose -f compose.yaml config -q
+      - name: Validate production image references
+        run: |
+          export IMAGE_SHA256="$(printf '%064d' 0)"
+          images=$(docker compose -f deploy/compose.yaml config --images | sort -u)
+          test "$images" = "ghcr.io/pastukhov/flashforge-exporter@sha256:$IMAGE_SHA256"
       - run: docker compose build
       - run: docker compose up --no-build --wait --wait-timeout 90
       - name: Check HTTP and Docker discovery
@@ -82,6 +87,8 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 15
     concurrency: ghcr-main
+    outputs:
+      digest: ${{ steps.promote.outputs.digest }}
     permissions:
       contents: read
       packages: write
@@ -108,6 +115,7 @@ jobs:
           tags: ${{ env.IMAGE }}:sha-${{ github.sha }}
           labels: org.opencontainers.image.revision=${{ github.sha }}
       - name: Sign, verify and promote current main
+        id: promote
         env:
           GH_TOKEN: ${{ github.token }}
           DIGEST: ${{ steps.build.outputs.digest }}
@@ -119,7 +127,44 @@ jobs:
             --certificate-github-workflow-sha "$GITHUB_SHA" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             "$IMAGE@$DIGEST"
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]; then
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
             docker buildx imagetools create --prefer-index=false -t "$IMAGE:latest" "$IMAGE@$DIGEST"
+            echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           fi
           echo "Verified $IMAGE@$DIGEST" >> "$GITHUB_STEP_SUMMARY"
+
+  deploy:
+    name: Deploy verified image
+    needs: publish
+    if: >-
+      github.event_name == 'push' && github.ref == 'refs/heads/main' &&
+      github.run_attempt == '1' && needs.publish.result == 'success' &&
+      needs.publish.outputs.digest != ''
+    environment: production
+    concurrency: flashforge-production
+    runs-on: [flashforge-deploy]
+    timeout-minutes: 12
+    permissions:
+      contents: read
+    steps:
+      - name: Update digest and restart the exporter
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DIGEST: ${{ needs.publish.outputs.digest }}
+        run: |
+          set -euo pipefail
+          [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
+            echo "A newer main revision superseded this deployment."
+            exit 0
+          fi
+          file=/opt/flashforge-exporter/.env
+          [[ -f "$file" && ! -L "$file" && -O "$file" ]]
+          [[ "$(stat -c '%a:%h' "$file")" == 600:1 ]]
+          printf 'IMAGE_SHA256=%s\n' "${DIGEST#sha256:}" > "$file"
+          sudo -n /usr/bin/systemctl restart flashforge-exporter.service

@@ -1,0 +1,23 @@
+[Unit]
+Description=GitHub Actions runner for FlashForge exporter
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=exec
+User=flashforge-runner
+Group=flashforge-runner
+WorkingDirectory=/var/lib/flashforge-runner
+Environment=HOME=/var/lib/flashforge-runner
+ExecStart=/var/lib/flashforge-runner/run.sh
+Restart=always
+RestartSec=10
+TimeoutStopSec=90
+UMask=0077
+InaccessiblePaths=-/run/docker.sock -/run/containerd
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+IPAddressDeny=localhost link-local multicast 10.0.0.0/8 172.16.0.0/12 192.168.0.0/16 100.64.0.0/10 fc00::/7
+IPAddressAllow=127.0.0.53/32
+
+[Install]
+WantedBy=multi-user.target

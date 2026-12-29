@@ -1,0 +1,1 @@
+flashforge-runner ALL=(root) NOPASSWD: /usr/bin/systemctl restart flashforge-exporter.service

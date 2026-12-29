@@ -1,0 +1,16 @@
+[Unit]
+Description=FlashForge Prometheus exporter and LAN discovery
+Requires=docker.service
+After=docker.service network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+RemainAfterExit=yes
+WorkingDirectory=/opt/flashforge-exporter
+TimeoutStartSec=10min
+ExecStart=/usr/bin/docker compose -p flashforge-exporter -f compose.yaml pull
+ExecStart=/usr/bin/docker compose -p flashforge-exporter -f compose.yaml up -d --no-build --wait --wait-timeout 120
+
+[Install]
+WantedBy=multi-user.target
