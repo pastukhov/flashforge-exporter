@@ -236,7 +236,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "time() - flashforge_last_success_timestamp_seconds{job=\"flashforge-exporter\",printer=\"$printer\"} > 0",
+          "expr": "time() - (flashforge_last_success_timestamp_seconds{job=\"flashforge-exporter\",printer=\"$printer\"} > 0)",
           "legendFormat": "",
           "instant": true,
           "range": false,
@@ -999,7 +999,7 @@
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "expr": "time() - flashforge_last_discovery_timestamp_seconds{job=\"flashforge-exporter\"}",
+          "expr": "time() - (flashforge_last_discovery_timestamp_seconds{job=\"flashforge-exporter\"} > 0)",
           "legendFormat": "",
           "instant": true,
           "range": false,
