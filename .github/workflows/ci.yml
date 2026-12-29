@@ -127,7 +127,9 @@ jobs:
             --certificate-github-workflow-sha "$GITHUB_SHA" \
             --certificate-oidc-issuer https://token.actions.githubusercontent.com \
             "$IMAGE@$DIGEST"
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" == "$GITHUB_SHA" ]]; then
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$main_sha" == "$GITHUB_SHA" ]]; then
             docker buildx imagetools create --prefer-index=false -t "$IMAGE:latest" "$IMAGE@$DIGEST"
             echo "digest=$DIGEST" >> "$GITHUB_OUTPUT"
           fi
@@ -155,7 +157,9 @@ jobs:
         run: |
           set -euo pipefail
           [[ "$DIGEST" =~ ^sha256:[0-9a-f]{64}$ ]]
-          if [[ "$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)" != "$GITHUB_SHA" ]]; then
+          main_sha=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          [[ "$main_sha" =~ ^[0-9a-f]{40}$ ]]
+          if [[ "$main_sha" != "$GITHUB_SHA" ]]; then
             echo "A newer main revision superseded this deployment."
             exit 0
           fi
