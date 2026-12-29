@@ -47,7 +47,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 5,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -113,9 +113,9 @@
       "title": "Режим принтера",
       "type": "stat",
       "gridPos": {
-        "x": 5,
+        "x": 4,
         "y": 0,
-        "w": 7,
+        "w": 5,
         "h": 4
       },
       "datasource": {
@@ -166,9 +166,9 @@
       "title": "Прогресс печати",
       "type": "stat",
       "gridPos": {
-        "x": 12,
+        "x": 9,
         "y": 0,
-        "w": 6,
+        "w": 3,
         "h": 4
       },
       "datasource": {
@@ -216,13 +216,123 @@
       }
     },
     {
+      "id": 17,
+      "title": "Печать идёт",
+      "type": "stat",
+      "gridPos": {
+        "x": 12,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "time() - max_over_time((timestamp(flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}) unless (flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"} >= flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"} offset 15s))[72h:15s]) and flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "blue"
+          },
+          "noValue": "—",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Время с первого наблюдения прогресса или его сброса за последние 72 часа. При подключении посреди задания показывает только наблюдаемую часть."
+    },
+    {
+      "id": 18,
+      "title": "Осталось ≈",
+      "type": "stat",
+      "gridPos": {
+        "x": 16,
+        "y": 0,
+        "w": 4,
+        "h": 4
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "((1 - flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}) / (deriv(flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}[3m]) > 0)) and (count_over_time(flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}[3m]) >= 4) and (resets(flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}[3m]) == 0) and (flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"} < 1) and (changes(flashforge_print_progress_ratio{job=\"flashforge-exporter\",printer=\"$printer\"}[1m]) > 0)",
+          "legendFormat": "",
+          "instant": true,
+          "range": false,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "dthms",
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "yellow"
+          },
+          "noValue": "—",
+          "decimals": 0
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "values": false,
+          "fields": ""
+        },
+        "textMode": "value",
+        "colorMode": "value",
+        "graphMode": "none",
+        "justifyMode": "center"
+      },
+      "description": "Оценка по скорости изменения прогресса за последние 3 минуты. Нужны минимум 4 точки без сброса и движение за последнюю минуту."
+    },
+    {
       "id": 4,
       "title": "Последний ответ",
       "type": "stat",
       "gridPos": {
-        "x": 18,
+        "x": 20,
         "y": 0,
-        "w": 6,
+        "w": 4,
         "h": 4
       },
       "datasource": {
@@ -392,105 +502,6 @@
       }
     },
     {
-      "id": 7,
-      "title": "Сопло · температура",
-      "type": "timeseries",
-      "gridPos": {
-        "x": 0,
-        "y": 7,
-        "w": 12,
-        "h": 8
-      },
-      "datasource": {
-        "type": "prometheus",
-        "uid": "${DS_PROMETHEUS}"
-      },
-      "targets": [
-        {
-          "refId": "A",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "flashforge_temperature_celsius{job=\"flashforge-exporter\",printer=\"$printer\",heater=~\"T[0-9]+\"}",
-          "legendFormat": "{{heater}} · факт",
-          "instant": false,
-          "range": true,
-          "editorMode": "code"
-        },
-        {
-          "refId": "B",
-          "datasource": {
-            "type": "prometheus",
-            "uid": "${DS_PROMETHEUS}"
-          },
-          "expr": "flashforge_target_temperature_celsius{job=\"flashforge-exporter\",printer=\"$printer\",heater=~\"T[0-9]+\"}",
-          "legendFormat": "{{heater}} · цель",
-          "instant": false,
-          "range": true,
-          "editorMode": "code"
-        }
-      ],
-      "fieldConfig": {
-        "defaults": {
-          "unit": "celsius",
-          "color": {
-            "mode": "palette-classic"
-          },
-          "noValue": "—",
-          "custom": {
-            "lineWidth": 2,
-            "fillOpacity": 10,
-            "showPoints": "never",
-            "spanNulls": false
-          },
-          "min": 0
-        },
-        "overrides": [
-          {
-            "matcher": {
-              "id": "byFrameRefID",
-              "options": "B"
-            },
-            "properties": [
-              {
-                "id": "custom.lineStyle",
-                "value": {
-                  "fill": "dash",
-                  "dash": [
-                    6,
-                    5
-                  ]
-                }
-              },
-              {
-                "id": "custom.fillOpacity",
-                "value": 0
-              },
-              {
-                "id": "color",
-                "value": {
-                  "mode": "fixed",
-                  "fixedColor": "gray"
-                }
-              }
-            ]
-          }
-        ]
-      },
-      "options": {
-        "legend": {
-          "displayMode": "list",
-          "placement": "bottom",
-          "showLegend": true
-        },
-        "tooltip": {
-          "mode": "multi",
-          "sort": "desc"
-        }
-      }
-    },
-    {
       "id": 8,
       "title": "Стол · сейчас",
       "type": "stat",
@@ -594,6 +605,105 @@
         "colorMode": "value",
         "graphMode": "none",
         "justifyMode": "center"
+      }
+    },
+    {
+      "id": 7,
+      "title": "Сопло · температура",
+      "type": "timeseries",
+      "gridPos": {
+        "x": 0,
+        "y": 7,
+        "w": 12,
+        "h": 8
+      },
+      "datasource": {
+        "type": "prometheus",
+        "uid": "${DS_PROMETHEUS}"
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "flashforge_temperature_celsius{job=\"flashforge-exporter\",printer=\"$printer\",heater=~\"T[0-9]+\"}",
+          "legendFormat": "{{heater}} · факт",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        },
+        {
+          "refId": "B",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${DS_PROMETHEUS}"
+          },
+          "expr": "flashforge_target_temperature_celsius{job=\"flashforge-exporter\",printer=\"$printer\",heater=~\"T[0-9]+\"}",
+          "legendFormat": "{{heater}} · цель",
+          "instant": false,
+          "range": true,
+          "editorMode": "code"
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "celsius",
+          "color": {
+            "mode": "palette-classic"
+          },
+          "noValue": "—",
+          "custom": {
+            "lineWidth": 2,
+            "fillOpacity": 10,
+            "showPoints": "never",
+            "spanNulls": false
+          },
+          "min": 0
+        },
+        "overrides": [
+          {
+            "matcher": {
+              "id": "byFrameRefID",
+              "options": "B"
+            },
+            "properties": [
+              {
+                "id": "custom.lineStyle",
+                "value": {
+                  "fill": "dash",
+                  "dash": [
+                    6,
+                    5
+                  ]
+                }
+              },
+              {
+                "id": "custom.fillOpacity",
+                "value": 0
+              },
+              {
+                "id": "color",
+                "value": {
+                  "mode": "fixed",
+                  "fixedColor": "gray"
+                }
+              }
+            ]
+          }
+        ]
+      },
+      "options": {
+        "legend": {
+          "displayMode": "list",
+          "placement": "bottom",
+          "showLegend": true
+        },
+        "tooltip": {
+          "mode": "multi",
+          "sort": "desc"
+        }
       }
     },
     {
