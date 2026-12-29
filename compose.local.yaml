@@ -1,0 +1,7 @@
+services:
+  discovery:
+    image: flashforge-exporter:local
+    pull_policy: never
+  flashforge-exporter:
+    image: flashforge-exporter:local
+    build: .
