@@ -1,0 +1,29 @@
+x-base: &base
+  image: ghcr.io/pastukhov/flashforge-exporter@sha256:${IMAGE_SHA256:?Missing image digest}
+  read_only: true
+  init: true
+  cap_drop: [ALL]
+  security_opt: [no-new-privileges:true]
+
+services:
+  discovery:
+    <<: *base
+    network_mode: host
+    command: ["python", "-Bu", "exporter.py", "discover"]
+    labels:
+      prometheus.io/scrape: "false"
+    volumes:
+      - discovery:/discovery
+    healthcheck:
+      test: ["CMD", "python", "-B", "exporter.py", "check"]
+
+  flashforge-exporter:
+    <<: *base
+    command: ["python", "-Bu", "exporter.py", "serve"]
+    ports:
+      - "9877:9877"
+    volumes:
+      - discovery:/discovery:ro
+
+volumes:
+  discovery:
